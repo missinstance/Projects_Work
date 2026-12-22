@@ -683,13 +683,21 @@ async function setMeta(key, value) {
     tx.onerror = () => reject(tx.error);
   });
 }
-function cacheImage(id, blob) {
-  return putOne('imageCache', { id, blob });
+async function cacheImage(id, blob) {
+  // imageCache 是外键存储（没有 keyPath），必须显式传 key
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('imageCache', 'readwrite');
+    tx.objectStore('imageCache').put(blob, id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
 }
 async function getCachedImage(id) {
   const store = await storeOf('imageCache', 'readonly');
   const record = await reqToPromise(store.get(id));
-  return record ? record.blob : null;
+  if (!record) return null;
+  return record instanceof Blob ? record : record.blob || null;
 }
 async function clearDatabase() {
   const db = await openDb();
