@@ -553,6 +553,16 @@ function mergeData(local, remote) {
   };
 }
 
+// 绑定云端时复用账号里已有的数据 Gist，避免每台设备各建一个空库
+function pickGistWithData(gists, fileName = 'data.json') {
+  const candidates = (gists || []).filter(
+    (gist) => gist && gist.id && gist.files && Object.prototype.hasOwnProperty.call(gist.files, fileName)
+  );
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  return candidates[0].id;
+}
+
 /* ---------- 搜索与标签 ---------- */
 function liveIssuesOf(issues, projectId) {
   return (issues || []).filter((issue) => issue && !issue.deleted && issue.projectId === projectId);
@@ -742,6 +752,12 @@ async function createGist(token, data, description = '项目记录数据') {
   };
   const gist = await request(token, '/gists', { method: 'POST', body: JSON.stringify(body) });
   return gist.id;
+}
+
+// 复用账号里已有的数据 Gist（新设备绑定、或换浏览器时用）
+async function findExistingGist(token) {
+  const list = await request(token, '/gists?per_page=100');
+  return pickGistWithData(list, DATA_FILE);
 }
 async function readGist(token, gistId) {
   const gist = await request(token, `/gists/${gistId}`);
@@ -1194,9 +1210,19 @@ function missingView(message) {
 function bind(route) {
   const search = document.getElementById('search');
   if (search) {
-    search.addEventListener('input', (event) => {
-      state.query = event.target.value;
+    // 中文输入法拼字过程中不重渲染，否则会丢字
+    const applySearch = () => {
+      state.query = search.value;
       rerenderPreservingFocus();
+    };
+    search.addEventListener('input', (event) => {
+      if (event.isComposing) return;
+      clearTimeout(search.pending);
+      search.pending = setTimeout(applySearch, 140);
+    });
+    search.addEventListener('compositionend', () => {
+      clearTimeout(search.pending);
+      applySearch();
     });
   }
 
@@ -1581,9 +1607,11 @@ async function bindRemote() {
   setSync('syncing', '正在验证 token…');
   try {
     const login = await fetchViewer(token);
-    const gistId =
-      state.config.gistId ||
-      (await createGist(token, { version: SCHEMA_VERSION, projects: state.projects, issues: state.issues }));
+    let gistId = state.config.gistId;
+    if (!gistId) gistId = await findExistingGist(token);
+    if (!gistId) {
+      gistId = await createGist(token, { version: SCHEMA_VERSION, projects: state.projects, issues: state.issues });
+    }
     const repo = await ensureAssetsRepo(token, login);
     saveConfig({ token, gistId, repo, login });
     toast('绑定成功');
