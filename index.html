@@ -1599,11 +1599,14 @@ async function bindRemote() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
+  const start = () => {
     navigator.serviceWorker.register('sw.js').catch(() => {
       /* 本地 file:// 或非 HTTPS 环境下注册失败，不影响记录功能 */
     });
-  });
+  };
+  // 脚本执行时 load 可能已经触发（IndexedDB 打开是异步的），两种情况都要覆盖
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 }
 
 async function boot() {
@@ -1616,8 +1619,6 @@ async function boot() {
   }
 
   render();
-  registerServiceWorker();
-
   window.addEventListener('hashchange', render);
   window.addEventListener('online', () => scheduleSync(300));
 
@@ -1628,6 +1629,8 @@ async function boot() {
   }
 }
 
+// 同步触发，不依赖 IndexedDB 是否就绪
+registerServiceWorker();
 boot();
 })();
 </script>
