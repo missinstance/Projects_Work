@@ -1,7 +1,7 @@
 // 应用外壳缓存：页面网络优先（保证更新及时），静态资源缓存优先（离线可用）。
 // 改动构建产物后请提升 CACHE_VERSION。
 
-const CACHE_NAME = 'project-records-v1';
+const CACHE_NAME = 'project-records-v2';
 const SHELL = [
   './',
   './index.html',
