@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="description" content="记录接触过的项目、遇到的问题与解决过程；离线可用，多端同步。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="项目记录">
+<title>项目记录</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #e2e6ec;
+  --text: #171a1f;
+  --muted: #6b7684;
+  --accent: #2f6df6;
+  --accent-soft: #e8efff;
+  --danger: #d94a4a;
+  --ok: #1f9d63;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --surface: #161b23;
+    --surface-2: #1d242e;
+    --border: #262e3a;
+    --text: #e7ebf1;
+    --muted: #8b96a5;
+    --accent: #5b8cff;
+    --accent-soft: #1b263c;
+    --danger: #ff6b6b;
+    --ok: #3ecf8e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .28);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+body { min-height: 100vh; }
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+a { color: var(--accent); text-decoration: none; }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 9px 14px;
+  transition: background .15s, border-color .15s, transform .08s;
+}
+button:active { transform: scale(.98); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.ghost { background: transparent; }
+button.danger { color: var(--danger); border-color: var(--border); }
+button:disabled { opacity: .5; cursor: default; }
+
+input, textarea {
+  font: inherit;
+  width: 100%;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+}
+input:focus, textarea:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 96px; line-height: 1.7; }
+
+/* 顶栏 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 10px;
+  background: linear-gradient(180deg, var(--bg) 76%, transparent);
+  backdrop-filter: blur(6px);
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* 搜索与标签 */
+.search-wrap { margin: 4px 0 10px; }
+.search-wrap input { background: var(--surface); }
+
+.tagbar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scrollbar-width: none;
+}
+.tagbar::-webkit-scrollbar { display: none; }
+.chip {
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* 卡片 */
+.card {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+.card:active { background: var(--surface-2); }
+.card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; }
+.card .meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+.card .tags { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 48px 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* 悬浮按钮 */
+.fab {
+  position: fixed;
+  right: max(18px, calc(50% - 380px + 18px));
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-size: 26px;
+  line-height: 1;
+  box-shadow: 0 8px 24px rgba(47, 109, 246, .35);
+  z-index: 30;
+}
+
+/* Markdown 输出 */
+.md { font-size: 15px; word-break: break-word; }
+.md p { margin: 0 0 10px; }
+.md h1, .md h2, .md h3, .md h4 { margin: 18px 0 8px; line-height: 1.35; }
+.md h1 { font-size: 20px; }
+.md h2 { font-size: 18px; }
+.md h3 { font-size: 16px; }
+.md ul, .md ol { margin: 0 0 10px; padding-left: 22px; }
+.md li { margin: 2px 0; }
+.md blockquote {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .92em;
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.md pre {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.md pre code { background: none; padding: 0; font-size: 13px; line-height: 1.6; }
+
+/* 详情 */
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .6px;
+  margin: 22px 0 10px;
+  text-transform: uppercase;
+}
+.block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.field-label { font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+.field-row { display: flex; gap: 8px; }
+.form-actions { display: flex; gap: 10px; margin: 20px 0 8px; }
+.form-actions button { flex: 1; }
+
+.images { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.images figure { margin: 0; position: relative; }
+.images img {
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: block;
+}
+.images .del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* 同步状态条 */
+.syncbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 7px 16px calc(7px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  z-index: 25;
+}
+.syncbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); align-self: center; }
+.syncbar.ok .dot { background: var(--ok); }
+.syncbar.syncing .dot { background: var(--accent); animation: pulse 1s infinite; }
+.syncbar.error .dot { background: var(--danger); }
+
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* 提示 */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  background: #10141b;
+  color: #fff;
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  z-index: 60;
+  max-width: 80vw;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.hint { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.hint code { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+(function () {
+'use strict';
+/* ===== core.js ===== */
+// 纯函数层：数据模型、Markdown 渲染、搜索、同步合并。
+// 不触碰 DOM、网络与存储，因此可以被 node --test 直接测试。
+const SCHEMA_VERSION = 1;
+
+function uid() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+function nowIso() {
+  return new Date().toISOString();
+}
+function escapeHtml(input) {
+  return String(input == null ? '' : input)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ---------- Markdown ---------- */
+
+function renderInline(text) {
+  const codes = [];
+  let out = escapeHtml(text).replace(/`([^`]+)`/g, (_m, code) => {
+    codes.push(code);
+    return '\u0000' + (codes.length - 1) + '\u0000';
+  });
+
+  out = out.replace(/\[([^\]\n]*)\]\(([^)\s]+)\)/g, (whole, label, href) => {
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(href)) return whole;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  out = out.replace(/\u0000(\d+)\u0000/g, (_m, idx) => `<code>${codes[Number(idx)]}</code>`);
+  return out;
+}
+function renderMarkdown(source) {
+  const text = String(source == null ? '' : source).replace(/\r\n?/g, '\n');
+  if (!text.trim()) return '';
+
+  const lines = text.split('\n');
+  const blocks = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    const fence = line.match(/^```([\w#+.-]*)\s*$/);
+    if (fence) {
+      const lang = fence[1];
+      const body = [];
+      i++;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+        body.push(lines[i]);
+        i++;
+      }
+      i++; // 跳过结束围栏（存在时）
+      const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+      blocks.push(`<pre><code${cls}>${escapeHtml(body.join('\n'))}</code></pre>`);
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const level = heading[1].length;
+      blocks.push(`<h${level}>${renderInline(heading[2].trim())}</h${level}>`);
+      i++;
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        items.push(`<li>${renderInline(lines[i].replace(/^[-*]\s+/, ''))}</li>`);
+        i++;
+      }
+      blocks.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${renderInline(lines[i].replace(/^\d+\.\s+/, ''))}</li>`);
+        i++;
+      }
+      blocks.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      const quoted = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        quoted.push(renderInline(lines[i].replace(/^>\s?/, '')));
+        i++;
+      }
+      blocks.push(`<blockquote>${quoted.join('<br>')}</blockquote>`);
+      continue;
+    }
+
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^```/.test(lines[i]) &&
+      !/^#{1,6}\s+/.test(lines[i]) &&
+      !/^[-*]\s+/.test(lines[i]) &&
+      !/^\d+\.\s+/.test(lines[i]) &&
+      !/^>\s?/.test(lines[i])
+    ) {
+      para.push(renderInline(lines[i]));
+      i++;
+    }
+    blocks.push(`<p>${para.join('<br>')}</p>`);
+  }
+
+  return blocks.join('\n');
+}
+
+/* ---------- 数据模型 ---------- */
+function parseTags(value) {
+  const list = Array.isArray(value) ? value : String(value == null ? '' : value).split(/[,，]/);
+  const out = [];
+  for (const raw of list) {
+    const tag = String(raw == null ? '' : raw).trim();
+    if (tag && !out.includes(tag)) out.push(tag);
+  }
+  return out;
+}
+
+function normalizeLinks(links) {
+  if (!Array.isArray(links)) return [];
+  return links
+    .map((link) => ({
+      label: String((link && link.label) || '').trim(),
+      url: String((link && link.url) || '').trim(),
+    }))
+    .filter((link) => link.url);
+}
+function newProject(fields = {}, now = nowIso()) {
+  return {
+    id: uid(),
+    name: String(fields.name == null ? '' : fields.name).trim(),
+    intro: String(fields.intro == null ? '' : fields.intro),
+    tags: parseTags(fields.tags),
+    links: normalizeLinks(fields.links),
+    createdAt: now,
+    updatedAt: now,
+    deleted: false,
+  };
+}
+function newIssue(fields = {}, now = nowIso()) {
+  return {
+    id: uid(),
+    projectId: String(fields.projectId == null ? '' : fields.projectId),
+    title: String(fields.title == null ? '' : fields.title).trim(),
+    symptom: String(fields.symptom == null ? '' : fields.symptom),
+    cause: String(fields.cause == null ? '' : fields.cause),
+    solution: String(fields.solution == null ? '' : fields.solution),
+    tags: parseTags(fields.tags),
+    images: Array.isArray(fields.images) ? fields.images.slice() : [],
+    createdAt: now,
+    updatedAt: now,
+    deleted: false,
+  };
+}
+function updateEntity(entity, patch = {}, now = nowIso()) {
+  const next = { ...entity, ...patch, updatedAt: now };
+  if ('tags' in patch) next.tags = parseTags(patch.tags);
+  if ('links' in patch) next.links = normalizeLinks(patch.links);
+  next.id = entity.id;
+  next.createdAt = entity.createdAt;
+  return next;
+}
+function softDelete(entity, now = nowIso()) {
+  return { ...entity, deleted: true, updatedAt: now };
+}
+
+/* ---------- 同步合并 ---------- */
+function mergeEntity(local, remote) {
+  if (!local) return remote;
+  if (!remote) return local;
+  const localAt = String(local.updatedAt || '');
+  const remoteAt = String(remote.updatedAt || '');
+  return remoteAt > localAt ? remote : local;
+}
+function mergeCollections(localList = [], remoteList = []) {
+  const map = new Map();
+  for (const item of localList || []) {
+    if (item && item.id) map.set(item.id, item);
+  }
+  for (const item of remoteList || []) {
+    if (!item || !item.id) continue;
+    map.set(item.id, mergeEntity(map.get(item.id), item));
+  }
+  return Array.from(map.values());
+}
+function mergeData(local, remote) {
+  const l = local || {};
+  const r = remote || {};
+  return {
+    projects: mergeCollections(l.projects || [], r.projects || []),
+    issues: mergeCollections(l.issues || [], r.issues || []),
+  };
+}
+
+/* ---------- 搜索与标签 ---------- */
+function liveIssuesOf(issues, projectId) {
+  return (issues || []).filter((issue) => issue && !issue.deleted && issue.projectId === projectId);
+}
+function filterProjects(projects = [], issues = [], options = {}) {
+  const query = String(options.query == null ? '' : options.query).trim().toLowerCase();
+  const wantTags = parseTags(options.tags);
+
+  return (projects || [])
+    .filter((project) => project && !project.deleted)
+    .filter((project) => {
+      const own = liveIssuesOf(issues, project.id);
+
+      if (query) {
+        const haystack = [
+          project.name,
+          project.intro,
+          ...(project.tags || []),
+        ]
+          .concat(own.flatMap((issue) => [issue.title, issue.symptom, issue.cause, issue.solution, ...(issue.tags || [])]))
+          .join('\n')
+          .toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+
+      if (wantTags.length) {
+        const pool = new Set([...(project.tags || []), ...own.flatMap((issue) => issue.tags || [])]);
+        if (!wantTags.every((tag) => pool.has(tag))) return false;
+      }
+
+      return true;
+    })
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+}
+function collectTags(projects = [], issues = []) {
+  const live = (projects || []).filter((project) => project && !project.deleted);
+  const liveIds = new Set(live.map((project) => project.id));
+  const tags = new Set();
+
+  for (const project of live) for (const tag of project.tags || []) tags.add(tag);
+  for (const issue of issues || []) {
+    if (!issue || issue.deleted || !liveIds.has(issue.projectId)) continue;
+    for (const tag of issue.tags || []) tags.add(tag);
+  }
+
+  return Array.from(tags).sort();
+}
+
+/* ===== db.js ===== */
+// IndexedDB 封装：本机是唯一真相源，界面只读这里。
+
+const DB_NAME = 'project-records';
+const DB_VERSION = 1;
+const STORES = ['projects', 'issues', 'meta', 'imageCache'];
+
+let dbPromise = null;
+function openDb() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('issues')) {
+        const issues = db.createObjectStore('issues', { keyPath: 'id' });
+        issues.createIndex('projectId', 'projectId');
+      }
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('imageCache')) db.createObjectStore('imageCache');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return dbPromise;
+}
+
+function reqToPromise(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function storeOf(name, mode) {
+  const db = await openDb();
+  return db.transaction(name, mode).objectStore(name);
+}
+async function listAll(name) {
+  const store = await storeOf(name, 'readonly');
+  return reqToPromise(store.getAll());
+}
+async function putAll(name, items) {
+  if (!items || !items.length) return;
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(name, 'readwrite');
+    const store = tx.objectStore(name);
+    for (const item of items) store.put(item);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+function putOne(name, item) {
+  return putAll(name, [item]);
+}
+async function getMeta(key, fallback = null) {
+  const store = await storeOf('meta', 'readonly');
+  const value = await reqToPromise(store.get(key));
+  return value === undefined ? fallback : value;
+}
+async function setMeta(key, value) {
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function cacheImage(id, blob) {
+  return putOne('imageCache', { id, blob });
+}
+async function getCachedImage(id) {
+  const store = await storeOf('imageCache', 'readonly');
+  const record = await reqToPromise(store.get(id));
+  return record ? record.blob : null;
+}
+async function clearDatabase() {
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES, 'readwrite');
+    for (const name of STORES) tx.objectStore(name).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* ===== github.js ===== */
+// GitHub API 封装：文字数据走私有 Gist，图片走仓库 assets/ 目录。
+// 只做请求与错误归类，不含任何界面逻辑。
+
+const API = 'https://api.github.com';
+const DATA_FILE = 'data.json';
+const ASSETS_DIR = 'assets';
+const ASSETS_REPO = 'project-records-assets';
+class GitHubError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'GitHubError';
+    this.status = status;
+  }
+}
+
+async function request(token, path, options = {}) {
+  const res = await fetch(API + path, {
+    ...options,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(options.headers || {}),
+    },
+  });
+
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = body && body.message ? body.message : '';
+    } catch (err) {
+      detail = '';
+    }
+    throw new GitHubError(res.status, detail || `GitHub 返回 ${res.status}`);
+  }
+  return res.json();
+}
+function fetchViewer(token) {
+  return request(token, '/user').then((user) => user.login);
+}
+async function createGist(token, data, description = '项目记录数据') {
+  const body = {
+    description,
+    public: false,
+    files: { [DATA_FILE]: { content: JSON.stringify(data, null, 2) } },
+  };
+  const gist = await request(token, '/gists', { method: 'POST', body: JSON.stringify(body) });
+  return gist.id;
+}
+async function readGist(token, gistId) {
+  const gist = await request(token, `/gists/${gistId}`);
+  const file = gist && gist.files ? gist.files[DATA_FILE] : null;
+  if (!file) return { version: 1, projects: [], issues: [] };
+
+  if (file.truncated && file.raw_url) {
+    const res = await fetch(file.raw_url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return { version: 1, projects: [], issues: [] };
+    return JSON.parse(await res.text());
+  }
+  if (!file.content) return { version: 1, projects: [], issues: [] };
+  return JSON.parse(file.content);
+}
+async function writeGist(token, gistId, data) {
+  const body = { files: { [DATA_FILE]: { content: JSON.stringify(data, null, 2) } } };
+  await request(token, `/gists/${gistId}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+// 返回 "owner/repo"
+async function ensureAssetsRepo(token, login) {
+  try {
+    await request(token, `/repos/${login}/${ASSETS_REPO}`);
+    return `${login}/${ASSETS_REPO}`;
+  } catch (err) {
+    if (!(err instanceof GitHubError) || err.status !== 404) throw err;
+  }
+  await request(token, '/user/repos', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: ASSETS_REPO,
+      description: '项目记录工具的截图存储',
+      private: true,
+      auto_init: true,
+    }),
+  });
+  return `${login}/${ASSETS_REPO}`;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+async function uploadImage(token, repo, imageId, ext, blob) {
+  const content = await blobToBase64(blob);
+  await request(token, `/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message: `add ${imageId}`, content }),
+  });
+}
+async function downloadImage(token, repo, imageId, ext) {
+  const file = await request(token, `/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`);
+  if (!file || !file.content) return null;
+  const binary = atob(String(file.content).replace(/\n/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: `image/${ext === 'jpg' ? 'jpeg' : ext}` });
+}
+
+/* ===== app.js ===== */
+// 界面与交互层：hash 路由 + 四屏渲染 + 本地读写 + 与 GitHub 同步。
+
+const CONFIG_KEY = 'project-records:config';
+const UPLOADED_KEY = 'uploadedImages';
+
+const state = {
+  projects: [],
+  issues: [],
+  query: '',
+  tags: [],
+  config: readConfig(),
+  sync: { status: 'unbound', text: '仅本机 · 未绑定云端' },
+  draft: null,
+  syncing: false,
+  syncQueued: false,
+  syncTimer: null,
+};
+
+const appRoot = document.getElementById('app');
+
+/* ---------- 小工具 ---------- */
+
+function readConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}') || {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function saveConfig(patch) {
+  state.config = { ...state.config, ...patch };
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(state.config));
+}
+
+function configReady() {
+  return Boolean(state.config.token && state.config.gistId);
+}
+
+function esc(value) {
+  return escapeHtml(value);
+}
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '—';
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toast(message) {
+  const node = document.getElementById('toast');
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    node.hidden = true;
+  }, 2400);
+}
+
+function parseRoute() {
+  const parts = (location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean);
+  if (!parts.length) return { name: 'list' };
+  if (parts[0] === 'settings') return { name: 'settings' };
+  if (parts[0] === 'new') return { name: 'projectForm', projectId: null };
+  if (parts[0] === 'p' && parts[1]) {
+    const projectId = parts[1];
+    const tail = parts.slice(2);
+    if (!tail.length) return { name: 'project', projectId };
+    if (tail[0] === 'edit') return { name: 'projectForm', projectId };
+    if (tail[0] === 'i') {
+      const issueId = tail[1] === 'new' ? null : tail[1];
+      const editing = tail[2] === 'edit';
+      return editing || !issueId
+        ? { name: 'issueForm', projectId, issueId }
+        : { name: 'issueView', projectId, issueId };
+    }
+  }
+  return { name: 'list' };
+}
+
+/* ---------- 渲染 ---------- */
+
+function syncBar() {
+  return `<div class="syncbar ${state.sync.status}" id="syncbar"><span class="dot"></span><span id="sync-text">${esc(state.sync.text)}</span></div>`;
+}
+
+function render() {
+  const route = parseRoute();
+  let html = '';
+
+  if (route.name === 'list') html = viewList();
+  else if (route.name === 'project') html = viewProject(route.projectId);
+  else if (route.name === 'projectForm') html = viewProjectForm(route.projectId);
+  else if (route.name === 'issueView') html = viewIssue(route.projectId, route.issueId);
+  else if (route.name === 'issueForm') html = viewIssueForm(route.projectId, route.issueId);
+  else html = viewSettings();
+
+  appRoot.innerHTML = html + syncBar();
+  bind(route);
+  hydrateImages();
+}
+
+function rerenderPreservingFocus() {
+  const active = document.activeElement;
+  const focusId = active && active.id ? active.id : null;
+  const caret = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+  render();
+  if (!focusId) return;
+  const next = document.getElementById(focusId);
+  if (!next) return;
+  next.focus();
+  if (caret !== null && typeof next.setSelectionRange === 'function' && next.type !== 'file') {
+    try {
+      next.setSelectionRange(caret, caret);
+    } catch (err) {
+      /* 某些输入类型不支持选区 */
+    }
+  }
+}
+
+function viewList() {
+  const visible = filterProjects(state.projects, state.issues, { query: state.query, tags: state.tags });
+  const tags = collectTags(state.projects, state.issues);
+
+  const cards = visible
+    .map((project) => {
+      const issues = liveIssuesOf(state.issues, project.id);
+      const tagHtml = (project.tags || []).map((tag) => `<span class="tag">${esc(tag)}</span>`).join('');
+      return `<a class="card" href="#/p/${esc(project.id)}">
+        <h2>${esc(project.name || '未命名项目')}</h2>
+        <div class="meta"><span>${issues.length} 个问题</span><span>更新 ${fmtDate(project.updatedAt)}</span></div>
+        ${tagHtml ? `<div class="tags">${tagHtml}</div>` : ''}
+      </a>`;
+    })
+    .join('');
+
+  const tagbar = tags.length
+    ? `<div class="tagbar">${tags
+        .map(
+          (tag) =>
+            `<button class="chip ${state.tags.includes(tag) ? 'on' : ''}" data-tag="${esc(tag)}">${esc(tag)}</button>`
+        )
+        .join('')}</div>`
+    : '';
+
+  return `<header class="topbar">
+      <h1>项目记录</h1>
+      <button class="icon-btn" id="btn-sync" title="立即同步">⟳</button>
+      <a class="icon-btn" href="#/settings" title="设置">⚙</a>
+    </header>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="搜索项目、问题、解决方案" value="${esc(state.query)}">
+    </div>
+    ${tagbar}
+    <div>${cards || '<div class="empty">还没有记录。点右下角 + 新建第一个项目。</div>'}</div>
+    <button class="fab" id="btn-new-project" title="新建项目">+</button>`;
+}
+
+function viewProject(projectId) {
+  const project = state.projects.find((item) => item.id === projectId && !item.deleted);
+  if (!project) return missingView('项目不存在，可能已被删除');
+
+  const issues = liveIssuesOf(state.issues, projectId).sort((a, b) =>
+    String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+  );
+
+  const links = (project.links || [])
+    .map((link) => `<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label || link.url)}</a>`)
+    .join(' · ');
+
+  const issueCards = issues
+    .map((issue) => {
+      const preview = String(issue.symptom || issue.solution || '').replace(/\s+/g, ' ').slice(0, 80);
+      const tagHtml = (issue.tags || []).map((tag) => `<span class="tag">${esc(tag)}</span>`).join('');
+      return `<a class="card" href="#/p/${esc(project.id)}/i/${esc(issue.id)}">
+        <h2>${esc(issue.title || '未命名问题')}</h2>
+        <div class="meta"><span>更新 ${fmtDate(issue.updatedAt)}</span></div>
+        ${preview ? `<div class="meta" style="margin-top:6px">${esc(preview)}</div>` : ''}
+        ${tagHtml ? `<div class="tags">${tagHtml}</div>` : ''}
+      </a>`;
+    })
+    .join('');
+
+  return `<header class="topbar">
+      <a class="icon-btn" href="#/" title="返回">←</a>
+      <h1>${esc(project.name || '未命名项目')}</h1>
+      <a class="icon-btn" href="#/p/${esc(project.id)}/edit" title="编辑项目">✎</a>
+    </header>
+    ${project.intro ? `<div class="block md">${renderMarkdown(project.intro)}</div>` : ''}
+    ${
+      (project.tags || []).length
+        ? `<div class="tags" style="margin-bottom:10px">${project.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>`
+        : ''
+    }
+    ${links ? `<div class="hint">${links}</div>` : ''}
+    <div class="section-title">问题记录 · ${issues.length}</div>
+    ${issueCards || '<div class="empty">还没有问题记录。点右下角 + 记一条。</div>'}
+    <button class="fab" id="btn-new-issue" data-project="${esc(project.id)}" title="记录问题">+</button>`;
+}
+
+function viewProjectForm(projectId) {
+  const existing = projectId ? state.projects.find((item) => item.id === projectId) : null;
+  const key = 'project:' + (projectId || 'new');
+  if (!state.draft || state.draft.key !== key) {
+    state.draft = {
+      key,
+      data: {
+        name: existing ? existing.name : '',
+        intro: existing ? existing.intro : '',
+        tags: existing ? (existing.tags || []).join(', ') : '',
+        links: existing ? (existing.links || []).map((l) => `${l.label} | ${l.url}`).join('\n') : '',
+      },
+    };
+  }
+  const draft = state.draft.data;
+
+  return `<header class="topbar">
+      <a class="icon-btn" href="${existing ? `#/p/${esc(existing.id)}` : '#/'}" title="返回">←</a>
+      <h1>${existing ? '编辑项目' : '新建项目'}</h1>
+      ${existing ? '<button class="icon-btn" id="btn-delete-project" title="删除">🗑</button>' : ''}
+    </header>
+    <form id="project-form">
+      <div class="field-label">项目名称</div>
+      <input data-draft="name" value="${esc(draft.name)}" placeholder="例如：订单履约系统">
+      <div class="field-label">项目介绍（支持 Markdown）</div>
+      <textarea data-draft="intro" rows="6" placeholder="背景、技术栈、我负责的部分……">${esc(draft.intro)}</textarea>
+      <div class="field-label">标签（逗号分隔）</div>
+      <input data-draft="tags" value="${esc(draft.tags)}" placeholder="前端, 排错">
+      <div class="field-label">相关链接（每行一条，格式：名称 | 地址）</div>
+      <textarea data-draft="links" rows="3" placeholder="仓库 | https://github.com/x/y">${esc(draft.links)}</textarea>
+      <div class="form-actions">
+        <button type="submit" class="primary">保存</button>
+        <button type="button" class="ghost" id="btn-cancel">取消</button>
+      </div>
+    </form>`;
+}
+
+function viewIssue(projectId, issueId) {
+  const project = state.projects.find((item) => item.id === projectId && !item.deleted);
+  const issue = state.issues.find((item) => item.id === issueId && !item.deleted);
+  if (!project || !issue) return missingView('这条问题记录不存在，可能已被删除');
+
+  const block = (label, content) =>
+    content && content.trim()
+      ? `<div class="section-title">${label}</div><div class="block md">${renderMarkdown(content)}</div>`
+      : '';
+
+  const images = (issue.images || [])
+    .map(
+      (img) =>
+        `<figure><img data-image="${esc(img.id)}" data-ext="${esc(img.ext || 'webp')}" alt="截图" loading="lazy"></figure>`
+    )
+    .join('');
+
+  return `<header class="topbar">
+      <a class="icon-btn" href="#/p/${esc(project.id)}" title="返回">←</a>
+      <h1>${esc(issue.title || '未命名问题')}</h1>
+      <a class="icon-btn" href="#/p/${esc(project.id)}/i/${esc(issue.id)}/edit" title="编辑">✎</a>
+    </header>
+    <div class="hint" style="margin-bottom:8px">记录于 ${fmtDate(issue.createdAt)} · 更新 ${fmtDate(issue.updatedAt)}</div>
+    ${issue.tags.length ? `<div class="tags" style="margin-bottom:4px">${issue.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+    ${images ? `<div class="images">${images}</div>` : ''}
+    ${block('现象', issue.symptom)}
+    ${block('原因', issue.cause)}
+    ${block('解决', issue.solution)}
+    <div class="form-actions">
+      <a class="icon-btn" style="flex:1;width:auto" href="#/p/${esc(project.id)}">返回项目</a>
+    </div>`;
+}
+
+function viewIssueForm(projectId, issueId) {
+  const existing = issueId ? state.issues.find((item) => item.id === issueId) : null;
+  const key = 'issue:' + (issueId || 'new:' + projectId);
+  if (!state.draft || state.draft.key !== key) {
+    state.draft = {
+      key,
+      data: {
+        title: existing ? existing.title : '',
+        symptom: existing ? existing.symptom : '',
+        cause: existing ? existing.cause : '',
+        solution: existing ? existing.solution : '',
+        tags: existing ? (existing.tags || []).join(', ') : '',
+        images: existing ? (existing.images || []).slice() : [],
+      },
+    };
+  }
+  const draft = state.draft.data;
+
+  const images = (draft.images || [])
+    .map(
+      (img) =>
+        `<figure><img data-image="${esc(img.id)}" data-ext="${esc(img.ext || 'webp')}" alt="截图">
+          <button type="button" class="del" data-remove-image="${esc(img.id)}">×</button></figure>`
+    )
+    .join('');
+
+  return `<header class="topbar">
+      <a class="icon-btn" href="#/p/${esc(projectId)}${existing ? '/i/' + esc(existing.id) : ''}" title="返回">←</a>
+      <h1>${existing ? '编辑问题' : '记录问题'}</h1>
+      ${existing ? '<button class="icon-btn" id="btn-delete-issue" title="删除">🗑</button>' : ''}
+    </header>
+    <form id="issue-form" data-project="${esc(projectId)}" data-issue="${existing ? esc(existing.id) : ''}">
+      <div class="field-label">问题标题</div>
+      <input data-draft="title" value="${esc(draft.title)}" placeholder="一句话说清问题">
+      <div class="field-label">现象（支持 Markdown，可粘贴报错栈）</div>
+      <textarea data-draft="symptom" rows="5" placeholder="看到了什么？错误信息、复现步骤……">${esc(draft.symptom)}</textarea>
+      <div class="field-label">原因（可留空）</div>
+      <textarea data-draft="cause" rows="4" placeholder="为什么会这样……">${esc(draft.cause)}</textarea>
+      <div class="field-label">解决方案（支持 Markdown）</div>
+      <textarea data-draft="solution" rows="6" placeholder="怎么修的，关键命令或代码……">${esc(draft.solution)}</textarea>
+      <div class="field-label">标签（逗号分隔）</div>
+      <input data-draft="tags" value="${esc(draft.tags)}" placeholder="Redis, 超时">
+      <div class="field-label">截图</div>
+      <div class="images">${images}</div>
+      <input type="file" id="image-input" accept="image/*" multiple style="margin-top:8px">
+      <div class="form-actions">
+        <button type="submit" class="primary">保存</button>
+        <button type="button" class="ghost" id="btn-cancel">取消</button>
+      </div>
+    </form>`;
+}
+
+function viewSettings() {
+  const bound = configReady();
+  const info = bound
+    ? `<div class="hint">
+        <div>账号：<span class="mono">${esc(state.config.login || '—')}</span></div>
+        <div>数据 Gist：<span class="mono">${esc(state.config.gistId || '—')}</span></div>
+        <div>图片仓库：<span class="mono">${esc(state.config.repo || '—')}</span></div>
+      </div>`
+    : `<div class="hint">还没有绑定云端。填好 token 后点「保存并绑定」，会为你自动创建一个私有 Gist 和一个私有图片仓库。</div>`;
+
+  return `<header class="topbar">
+      <a class="icon-btn" href="#/" title="返回">←</a>
+      <h1>设置</h1>
+    </header>
+    <div class="block">
+      <div class="row-between"><strong>云端同步</strong><span class="hint">${esc(state.sync.text)}</span></div>
+      <div class="field-label">GitHub Token（需要 gist 与 repo 权限）</div>
+      <input id="token-input" type="password" placeholder="ghp_..." value="${esc(state.config.token || '')}">
+      <div class="form-actions">
+        <button class="primary" id="btn-bind">保存并绑定</button>
+        <button id="btn-sync-now">立即同步</button>
+      </div>
+      <div class="divider"></div>
+      ${info}
+    </div>
+    <div class="block">
+      <div class="row-between">
+        <strong>本机数据</strong>
+        <span class="hint">${state.projects.length} 个项目 · ${state.issues.length} 条问题</span>
+      </div>
+      <div class="form-actions">
+        <button class="danger" id="btn-clear">清空本机数据</button>
+      </div>
+      <div class="hint">清空只影响这台设备；若已绑定云端，下次同步会把云端数据拉回来。</div>
+    </div>
+    <div class="block">
+      <div class="row-between"><strong>安装到主屏幕</strong></div>
+      <div class="hint">
+        手机浏览器打开这个页面 → 分享/菜单 → 「添加到主屏幕」，之后就像 App 一样打开，离线也能记录。
+      </div>
+    </div>`;
+}
+
+function missingView(message) {
+  return `<header class="topbar">
+      <a class="icon-btn" href="#/" title="返回">←</a>
+      <h1>找不到内容</h1>
+    </header>
+    <div class="empty">${esc(message)}</div>`;
+}
+
+/* ---------- 事件绑定 ---------- */
+
+function bind(route) {
+  const search = document.getElementById('search');
+  if (search) {
+    search.addEventListener('input', (event) => {
+      state.query = event.target.value;
+      rerenderPreservingFocus();
+    });
+  }
+
+  document.querySelectorAll('[data-tag]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const tag = chip.dataset.tag;
+      state.tags = state.tags.includes(tag) ? state.tags.filter((item) => item !== tag) : state.tags.concat(tag);
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-draft]').forEach((node) => {
+    node.addEventListener('input', (event) => {
+      if (state.draft) state.draft.data[event.target.dataset.draft] = event.target.value;
+    });
+  });
+
+  const newProject = document.getElementById('btn-new-project');
+  if (newProject) newProject.addEventListener('click', () => { location.hash = '#/new'; });
+
+  const newIssue = document.getElementById('btn-new-issue');
+  if (newIssue) newIssue.addEventListener('click', () => {
+    location.hash = `#/p/${newIssue.dataset.project}/i/new`;
+  });
+
+  const syncBtn = document.getElementById('btn-sync');
+  if (syncBtn) syncBtn.addEventListener('click', () => syncNow());
+
+  const projectForm = document.getElementById('project-form');
+  if (projectForm) {
+    projectForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saveProjectDraft(route.projectId);
+    });
+  }
+
+  const deleteProject = document.getElementById('btn-delete-project');
+  if (deleteProject) {
+    deleteProject.addEventListener('click', async () => {
+      if (!confirm('删除这个项目及其问题记录？')) return;
+      await removeProject(route.projectId);
+    });
+  }
+
+  const issueForm = document.getElementById('issue-form');
+  if (issueForm) {
+    issueForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saveIssueDraft(issueForm.dataset.project, issueForm.dataset.issue || null);
+    });
+
+    const fileInput = document.getElementById('image-input');
+    if (fileInput) {
+      fileInput.addEventListener('change', async (event) => {
+        const files = Array.from(event.target.files || []);
+        await attachImages(files);
+      });
+    }
+  }
+
+  document.querySelectorAll('[data-remove-image]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removeImage;
+      if (state.draft) state.draft.data.images = (state.draft.data.images || []).filter((img) => img.id !== id);
+      render();
+      scheduleSync();
+    });
+  });
+
+  const deleteIssue = document.getElementById('btn-delete-issue');
+  if (deleteIssue) {
+    deleteIssue.addEventListener('click', async () => {
+      if (!confirm('删除这条问题记录？')) return;
+      await removeIssue(route.projectId, route.issueId);
+    });
+  }
+
+  const cancel = document.getElementById('btn-cancel');
+  if (cancel) {
+    cancel.addEventListener('click', () => {
+      state.draft = null;
+      history.back();
+    });
+  }
+
+  // 设置页
+  const bindBtn = document.getElementById('btn-bind');
+  if (bindBtn) bindBtn.addEventListener('click', bindRemote);
+
+  const syncNowBtn = document.getElementById('btn-sync-now');
+  if (syncNowBtn) syncNowBtn.addEventListener('click', () => syncNow());
+
+  const clearBtn = document.getElementById('btn-clear');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', async () => {
+      if (!confirm('清空这台设备上的所有记录？')) return;
+      await clearDatabase();
+      state.projects = [];
+      state.issues = [];
+      state.draft = null;
+      toast('已清空本机数据');
+      render();
+    });
+  }
+}
+
+/* ---------- 本地写入 ---------- */
+
+function normalizeLinksInput(raw) {
+  return String(raw || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label, url] = line.split('|');
+      return { label: (label || '').trim(), url: (url || '').trim() };
+    })
+    .filter((link) => link.url);
+}
+
+async function saveProjectDraft(projectId) {
+  if (!state.draft) return;
+  const draft = state.draft.data;
+  if (!String(draft.name || '').trim()) {
+    toast('项目名称不能为空');
+    return;
+  }
+  const now = nowIso();
+  const existing = projectId ? state.projects.find((item) => item.id === projectId) : null;
+  const patch = {
+    name: String(draft.name).trim(),
+    intro: draft.intro || '',
+    tags: parseTags(draft.tags),
+    links: normalizeLinksInput(draft.links),
+  };
+
+  const record = existing ? updateEntity(existing, patch, now) : newProject(patch, now);
+  const index = state.projects.findIndex((item) => item.id === record.id);
+  if (index >= 0) state.projects[index] = record;
+  else state.projects.push(record);
+
+  await putOne('projects', record);
+  state.draft = null;
+  toast('已保存');
+  location.hash = `#/p/${record.id}`;
+  render();
+  scheduleSync();
+}
+
+async function saveIssueDraft(projectId, issueId) {
+  if (!state.draft) return;
+  const draft = state.draft.data;
+  if (!String(draft.title || '').trim()) {
+    toast('问题标题不能为空');
+    return;
+  }
+  const now = nowIso();
+  const existing = issueId ? state.issues.find((item) => item.id === issueId) : null;
+  const patch = {
+    projectId,
+    title: String(draft.title).trim(),
+    symptom: draft.symptom || '',
+    cause: draft.cause || '',
+    solution: draft.solution || '',
+    tags: parseTags(draft.tags),
+    images: (draft.images || []).slice(),
+  };
+
+  const record = existing ? updateEntity(existing, patch, now) : newIssue(patch, now);
+  const index = state.issues.findIndex((item) => item.id === record.id);
+  if (index >= 0) state.issues[index] = record;
+  else state.issues.push(record);
+
+  await putOne('issues', record);
+  await touchProject(projectId, now);
+
+  state.draft = null;
+  toast('已保存');
+  location.hash = `#/p/${projectId}/i/${record.id}`;
+  render();
+  scheduleSync();
+}
+
+async function touchProject(projectId, now) {
+  const project = state.projects.find((item) => item.id === projectId);
+  if (!project) return;
+  const updated = { ...project, updatedAt: now };
+  state.projects = state.projects.map((item) => (item.id === projectId ? updated : item));
+  await putOne('projects', updated);
+}
+
+async function removeProject(projectId) {
+  const now = nowIso();
+  state.projects = state.projects.map((item) =>
+    item.id === projectId ? softDelete(item, now) : item
+  );
+  const dead = state.projects.find((item) => item.id === projectId);
+  if (dead) await putOne('projects', dead);
+
+  const deadIssues = state.issues
+    .filter((item) => item.projectId === projectId && !item.deleted)
+    .map((item) => softDelete(item, now));
+  const deadById = new Map(deadIssues.map((item) => [item.id, item]));
+  state.issues = state.issues.map((item) => deadById.get(item.id) || item);
+  await putAll('issues', deadIssues);
+
+  toast('已删除');
+  location.hash = '#/';
+  render();
+  scheduleSync();
+}
+
+async function removeIssue(projectId, issueId) {
+  const now = nowIso();
+  const target = state.issues.find((item) => item.id === issueId);
+  if (!target) return;
+  const dead = softDelete(target, now);
+  state.issues = state.issues.map((item) => (item.id === issueId ? dead : item));
+  await putOne('issues', dead);
+
+  toast('已删除');
+  location.hash = `#/p/${projectId}`;
+  render();
+  scheduleSync();
+}
+
+/* ---------- 图片 ---------- */
+
+async function compressImage(file) {
+  const maxSide = 1280;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.75));
+  return blob || file;
+}
+
+async function attachImages(files) {
+  if (!state.draft || !files.length) return;
+  const images = state.draft.data.images || (state.draft.data.images = []);
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    try {
+      const blob = await compressImage(file);
+      const id = crypto.randomUUID();
+      await cacheImage(id, blob);
+      images.push({ id, ext: 'webp' });
+    } catch (err) {
+      toast('图片处理失败：' + (err && err.message ? err.message : '未知错误'));
+    }
+  }
+  render();
+  scheduleSync();
+}
+
+async function hydrateImages() {
+  const nodes = Array.from(document.querySelectorAll('img[data-image]'));
+  for (const node of nodes) {
+    const id = node.dataset.image;
+    const ext = node.dataset.ext || 'webp';
+    try {
+      let blob = await getCachedImage(id);
+      if (!blob && configReady() && state.config.repo) {
+        blob = await downloadImage(state.config.token, state.config.repo, id, ext);
+        if (blob) await cacheImage(id, blob);
+      }
+      if (blob) node.src = URL.createObjectURL(blob);
+      else node.alt = '图片暂未缓存';
+    } catch (err) {
+      node.alt = '图片加载失败';
+    }
+  }
+}
+
+/* ---------- 同步 ---------- */
+
+function setSync(status, text) {
+  state.sync = { status, text };
+  const bar = document.getElementById('syncbar');
+  const label = document.getElementById('sync-text');
+  if (bar) bar.className = 'syncbar ' + status;
+  if (label) label.textContent = text;
+}
+
+function describeError(err) {
+  if (err && err.name === 'GitHubError') {
+    if (err.status === 401) return 'token 无效或已过期';
+    if (err.status === 403) return 'token 权限不足（需要 gist 与 repo）';
+    if (err.status === 404) return '同步目标不存在，可能已删除';
+    return `同步失败：${err.message}`;
+  }
+  return '同步失败，请检查网络';
+}
+
+function scheduleSync(delay = 1500) {
+  if (!configReady()) {
+    setSync('unbound', '仅本机 · 未绑定云端');
+    return;
+  }
+  clearTimeout(state.syncTimer);
+  state.syncTimer = setTimeout(() => syncNow(), delay);
+}
+
+async function syncNow() {
+  if (!configReady()) {
+    setSync('unbound', '仅本机 · 未绑定云端');
+    return;
+  }
+  if (state.syncing) {
+    state.syncQueued = true;
+    return;
+  }
+
+  state.syncing = true;
+  setSync('syncing', '同步中…');
+
+  try {
+    const remote = await readGist(state.config.token, state.config.gistId);
+    const merged = mergeData({ projects: state.projects, issues: state.issues }, remote);
+
+    if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+      await writeGist(state.config.token, state.config.gistId, { version: SCHEMA_VERSION, ...merged });
+    }
+
+    state.projects = merged.projects;
+    state.issues = merged.issues;
+    await putAll('projects', state.projects);
+    await putAll('issues', state.issues);
+    await setMeta('lastSyncAt', nowIso());
+    await flushImages();
+
+    setSync('ok', '已同步 ' + fmtTime(nowIso()));
+    render();
+  } catch (err) {
+    const offline = !navigator.onLine || (err instanceof TypeError);
+    setSync(offline ? 'offline' : 'error', offline ? '离线 · 稍后自动重试' : describeError(err));
+  } finally {
+    state.syncing = false;
+    if (state.syncQueued) {
+      state.syncQueued = false;
+      scheduleSync(400);
+    }
+  }
+}
+
+async function flushImages() {
+  if (!state.config.repo) return;
+  const uploaded = new Set(await getMeta(UPLOADED_KEY, []));
+  const all = state.issues.flatMap((issue) => issue.images || []);
+
+  let dirty = false;
+  for (const image of all) {
+    if (uploaded.has(image.id)) continue;
+    const blob = await getCachedImage(image.id);
+    if (!blob) continue;
+    try {
+      await uploadImage(state.config.token, state.config.repo, image.id, image.ext || 'webp', blob);
+      uploaded.add(image.id);
+      dirty = true;
+    } catch (err) {
+      /* 单张失败不阻塞整体同步，下次再试 */
+    }
+  }
+  if (dirty) await setMeta(UPLOADED_KEY, Array.from(uploaded));
+}
+
+async function bindRemote() {
+  const input = document.getElementById('token-input');
+  const token = input ? input.value.trim() : '';
+  if (!token) {
+    toast('请先填写 token');
+    return;
+  }
+
+  setSync('syncing', '正在验证 token…');
+  try {
+    const login = await fetchViewer(token);
+    const gistId =
+      state.config.gistId ||
+      (await createGist(token, { version: SCHEMA_VERSION, projects: state.projects, issues: state.issues }));
+    const repo = await ensureAssetsRepo(token, login);
+    saveConfig({ token, gistId, repo, login });
+    toast('绑定成功');
+    render();
+    await syncNow();
+  } catch (err) {
+    setSync('error', describeError(err));
+    toast(describeError(err));
+  }
+}
+
+/* ---------- 启动 ---------- */
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      /* 本地 file:// 或非 HTTPS 环境下注册失败，不影响记录功能 */
+    });
+  });
+}
+
+async function boot() {
+  try {
+    await openDb();
+    state.projects = await listAll('projects');
+    state.issues = await listAll('issues');
+  } catch (err) {
+    toast('本机存储不可用，数据无法保存');
+  }
+
+  render();
+  registerServiceWorker();
+
+  window.addEventListener('hashchange', render);
+  window.addEventListener('online', () => scheduleSync(300));
+
+  if (configReady()) {
+    syncNow();
+  } else {
+    setSync('unbound', '仅本机 · 未绑定云端');
+  }
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
