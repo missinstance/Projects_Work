@@ -813,12 +813,23 @@ async function uploadImage(token, repo, imageId, ext, blob) {
   });
 }
 async function downloadImage(token, repo, imageId, ext) {
-  const file = await request(token, `/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`);
-  if (!file || !file.content) return null;
-  const binary = atob(String(file.content).replace(/\n/g, ''));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new Blob([bytes], { type: `image/${ext === 'jpg' ? 'jpeg' : ext}` });
+  // 用 raw 媒体类型直接取二进制：不受 contents API 的 base64 长度与行宽影响
+  const res = await fetch(`${API}/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`, {
+    headers: {
+      Accept: 'application/vnd.github.raw',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  });
+
+  if (res.status === 404) return null;
+  if (!res.ok) throw new GitHubError(res.status, `下载图片失败（${res.status}）`);
+
+  const blob = await res.blob();
+  const mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+  return blob.type && blob.type.startsWith('image/')
+    ? blob
+    : new Blob([blob], { type: mime[String(ext).toLowerCase()] || 'image/webp' });
 }
 
 /* ===== app.js ===== */
@@ -1499,7 +1510,8 @@ async function hydrateImages() {
       if (blob) node.src = URL.createObjectURL(blob);
       else node.alt = '图片暂未缓存';
     } catch (err) {
-      node.alt = '图片加载失败';
+      node.alt = '图片加载失败：' + (err && err.message ? err.message : '未知错误');
+      console.warn('[image] 加载失败', id, err);
     }
   }
 }
