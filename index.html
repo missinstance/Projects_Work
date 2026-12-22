@@ -844,10 +844,25 @@ function blobToBase64(blob) {
 }
 async function uploadImage(token, repo, imageId, ext, blob) {
   const content = await blobToBase64(blob);
-  await request(token, `/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`, {
-    method: 'PUT',
-    body: JSON.stringify({ message: `add ${imageId}`, content }),
-  });
+  const path = `/repos/${repo}/contents/${ASSETS_DIR}/${imageId}.${ext}`;
+
+  try {
+    await request(token, path, {
+      method: 'PUT',
+      body: JSON.stringify({ message: `add ${imageId}`, content }),
+    });
+  } catch (err) {
+    // 文件已存在时必须带 sha 才能覆盖（例如换了设备、或本地缓存被清过）
+    const isShaError = err instanceof GitHubError && err.status === 422 && /sha/i.test(err.message);
+    if (!isShaError) throw err;
+
+    const existing = await request(token, path);
+    if (!existing || !existing.sha) throw err;
+    await request(token, path, {
+      method: 'PUT',
+      body: JSON.stringify({ message: `update ${imageId}`, content, sha: existing.sha }),
+    });
+  }
 }
 
 const MIME_BY_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
