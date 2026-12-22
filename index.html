@@ -768,6 +768,9 @@ async function request(token, path, options = {}) {
     try {
       const body = await res.json();
       detail = body && body.message ? body.message : '';
+      if (body && Array.isArray(body.errors) && body.errors.length) {
+        detail += '：' + body.errors.map((item) => item.message || item.code || JSON.stringify(item)).join('；');
+      }
     } catch (err) {
       detail = '';
     }
@@ -1628,9 +1631,10 @@ async function syncNow() {
     await putAll('projects', state.projects);
     await putAll('issues', state.issues);
     await setMeta('lastSyncAt', nowIso());
-    await flushImages();
+    const failedImages = await flushImages();
 
-    setSync('ok', '已同步 ' + fmtTime(nowIso()));
+    if (failedImages) setSync('error', `文字已同步 · ${failedImages} 张图片未上传`);
+    else setSync('ok', '已同步 ' + fmtTime(nowIso()));
     render();
   } catch (err) {
     const offline = !navigator.onLine || (err instanceof TypeError);
@@ -1645,11 +1649,12 @@ async function syncNow() {
 }
 
 async function flushImages() {
-  if (!state.config.repo) return;
+  if (!state.config.repo) return 0;
   const uploaded = new Set(await getMeta(UPLOADED_KEY, []));
   const all = state.issues.flatMap((issue) => issue.images || []);
 
   let dirty = false;
+  let failed = 0;
   for (const image of all) {
     if (uploaded.has(image.id)) continue;
     const blob = await getCachedImage(image.id);
@@ -1659,10 +1664,12 @@ async function flushImages() {
       uploaded.add(image.id);
       dirty = true;
     } catch (err) {
-      /* 单张失败不阻塞整体同步，下次再试 */
+      failed++;
+      console.warn('[image] 上传失败', image.id, err);
     }
   }
   if (dirty) await setMeta(UPLOADED_KEY, Array.from(uploaded));
+  return failed;
 }
 
 async function bindRemote() {
