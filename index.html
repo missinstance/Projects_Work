@@ -752,31 +752,38 @@ class GitHubError extends Error {
 }
 
 async function request(token, path, options = {}) {
+  const { headers: extraHeaders, ...rest } = options;
   const res = await fetch(API + path, {
-    ...options,
+    ...rest,
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
       'X-GitHub-Api-Version': '2022-11-28',
-      ...(options.headers || {}),
+      ...(extraHeaders || {}),
     },
   });
 
   if (res.status === 204) return null;
+
+  const text = await res.text();
+  let parsed = null;
+  let parseFailed = false;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch (err) {
+    parseFailed = true;
+  }
+
   if (!res.ok) {
-    let detail = '';
-    try {
-      const body = await res.json();
-      detail = body && body.message ? body.message : '';
-      if (body && Array.isArray(body.errors) && body.errors.length) {
-        detail += '：' + body.errors.map((item) => item.message || item.code || JSON.stringify(item)).join('；');
-      }
-    } catch (err) {
-      detail = '';
+    let detail = parsed && parsed.message ? parsed.message : '';
+    if (parsed && Array.isArray(parsed.errors) && parsed.errors.length) {
+      detail += '：' + parsed.errors.map((item) => item.message || item.code || JSON.stringify(item)).join('；');
     }
     throw new GitHubError(res.status, detail || `GitHub 返回 ${res.status}`);
   }
-  return res.json();
+
+  if (parseFailed) throw new GitHubError(res.status, '返回内容不是 JSON');
+  return parsed;
 }
 function fetchViewer(token) {
   return request(token, '/user').then((user) => user.login);
@@ -856,7 +863,7 @@ async function uploadImage(token, repo, imageId, ext, blob) {
     const isShaError = err instanceof GitHubError && err.status === 422 && /sha/i.test(err.message);
     if (!isShaError) throw err;
 
-    const existing = await request(token, path);
+    const existing = await request(token, path, { cache: 'no-store' });
     if (!existing || !existing.sha) throw err;
     await request(token, path, {
       method: 'PUT',
@@ -885,7 +892,7 @@ async function downloadImage(token, repo, imageId, ext) {
   }
 
   // 回退：GitHub 偶尔以 JSON + base64 形式返回内容
-  const file = await request(token, path);
+  const file = await request(token, path, { cache: 'no-store' });
   if (!file || !file.content) return null;
   const binary = atob(String(file.content).replace(/\s/g, ''));
   const bytes = new Uint8Array(binary.length);
